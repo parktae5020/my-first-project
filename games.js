@@ -13,27 +13,9 @@
 */
 const GAMES = [
   {
-    name: "별빛 우주선",
-    description: "작은 우주선을 타고 별 사이를 날아다녀요. 떨어지는 운석을 피하고 별을 모아 보세요. (예시)",
-    image: "images/sample-space.svg",
-    address: "",
-  },
-  {
-    name: "바닷속 탐험",
-    description: "잠수함을 타고 깊은 바다로 내려가요. 숨은 물고기를 찾아 도감을 채워 보세요. (예시)",
-    image: "images/sample-sea.svg",
-    address: "",
-  },
-  {
-    name: "블록 쌓기",
-    description: "움직이는 블록을 딱 맞춰 쌓아요. 무너지지 않게 어디까지 올릴 수 있을까요? (예시)",
-    image: "images/sample-blocks.svg",
-    address: "",
-  },
-  {
-    name: "하루 할 일",
-    description: "오늘 할 일을 적고 하나씩 지워요. 끝낸 일이 얼마나 되는지 한눈에 볼 수 있어요. (예시)",
-    image: "images/sample-todo.svg",
-    address: "",
+    name: "김종숙을 위한 게임",
+    description: "얽혀 있는 화살표를 하나씩 밖으로 내보내요. 막힌 화살표를 누르면 하트가 줄어요. 5스테이지까지 얼마나 빨리 깰 수 있을까요?",
+    image: "images/arrow-puzzle.svg",
+    address: "games/arrow-puzzle.html",
   },
 ];

@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>김종숙을 위한 게임</title>
+<style>
+:root {
+  --ink: #14163a;
+  --soft: #6a6d8c;
+  --line: #eceef8;
+  --heart: #ff4d5e;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: #fff; color: var(--ink); overflow: hidden;
+  font-family: "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+  word-break: keep-all; user-select: none;
+}
+h1, h2, p { margin: 0; }
+h1 { font-size: clamp(32px, 6vw, 52px); letter-spacing: -0.04em; line-height: 1.2; }
+h2 { font-size: 28px; letter-spacing: -0.03em; }
+.time { font-variant-numeric: tabular-nums; }
+.soft { color: var(--soft); }
+
+.screen { height: 100%; display: none; }
+.screen.on { display: flex; flex-direction: column; align-items: center; }
+#home, #select, #ending { justify-content: safe center; gap: 24px; padding: 24px; text-align: center; overflow: auto; }
+#home, #ending { overflow: hidden auto; }
+
+button {
+  font: inherit; font-weight: 700; color: var(--ink); background: #fff;
+  border: 2.5px solid var(--ink); border-radius: 10px; padding: 12px 24px;
+  cursor: pointer; white-space: nowrap;
+}
+button:hover { background: var(--line); }
+button.main { background: var(--ink); color: #fff; }
+button.main:hover { background: #2b2e63; }
+button.plain { border-color: transparent; padding: 8px 12px; }
+button:disabled { color: #a3a6bd; border-color: #d9dbea; background: #fff; cursor: default; }
+button:focus-visible { outline: 3px solid var(--heart); outline-offset: 3px; }
+.stack { display: flex; flex-direction: column; gap: 12px; min-width: 260px; }
+
+#demo { width: min(260px, 34vh); height: min(260px, 34vh); overflow: visible; pointer-events: none; }
+
+#stages { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; }
+#stages button { width: 124px; height: 124px; padding: 8px; }
+#stages b { display: block; font-size: 38px; line-height: 1.2; }
+#stages span { font-size: 14px; }
+
+#bar {
+  width: 100%; flex: none; display: grid; grid-template-columns: 1fr auto 1fr;
+  align-items: center; padding: 12px 20px; border-bottom: 3px solid var(--line);
+  background: #fff; position: relative; z-index: 2;
+}
+#bar .right { text-align: right; font-size: 22px; font-weight: 700; }
+#bar .mid { text-align: center; }
+#stageName { font-size: 15px; font-weight: 700; }
+#hearts { display: flex; gap: 6px; justify-content: center; margin-top: 4px; }
+#hearts svg { width: 26px; height: 24px; fill: var(--heart); transition: transform .35s, fill .35s; }
+#hearts svg.lost { fill: #dfe1ee; transform: scale(.75); }
+#area { flex: 1; min-height: 0; width: 100%; padding: 24px; display: flex; align-items: center; justify-content: center; }
+#board { width: 100%; height: 100%; overflow: visible; }
+#tip { flex: none; min-height: 48px; padding: 0 16px 20px; text-align: center; color: var(--soft); }
+
+.arrow { cursor: pointer; outline: none; }
+.arrow .hit { fill: none; stroke: transparent; stroke-width: .96; stroke-linejoin: round; stroke-linecap: square; pointer-events: stroke; }
+.arrow .body { fill: none; stroke: var(--ink); stroke-width: .17; stroke-linejoin: round; stroke-linecap: round; pointer-events: none; }
+.arrow .head { fill: var(--ink); stroke: var(--ink); stroke-width: .08; stroke-linejoin: round; pointer-events: none; }
+.arrow:hover .body, .arrow:focus-visible .body { stroke: #4a5be0; }
+.arrow:hover .head, .arrow:focus-visible .head { fill: #4a5be0; stroke: #4a5be0; }
+.arrow.gone { pointer-events: none; }
+.arrow.bad .body { stroke: var(--heart); }
+.arrow.bad .head { fill: var(--heart); stroke: var(--heart); }
+
+dialog {
+  border: 0; border-radius: 16px; padding: 32px; width: min(360px, 90vw);
+  text-align: center; color: var(--ink); box-shadow: 0 16px 50px rgba(20, 22, 58, .25);
+}
+dialog::backdrop { background: rgba(20, 22, 58, .35); }
+dialog p { margin: 10px 0 24px; line-height: 1.6; white-space: pre-line; }
+dialog .stack { min-width: 0; }
+
+#message { font-size: 22px; line-height: 1.6; white-space: pre-line; }
+#total { font-size: 60px; font-weight: 700; line-height: 1.1; }
+#newBest { color: #d42b3e; font-weight: 700; }
+#splits { border-collapse: collapse; min-width: 280px; }
+#splits td { padding: 7px 4px; border-bottom: 2px solid var(--line); text-align: left; }
+#splits td + td { text-align: right; font-weight: 700; }
+#party { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: -1; }
+#party svg { position: absolute; top: 100%; width: 24px; fill: var(--heart); animation: rise 5s linear infinite; }
+@keyframes rise { to { transform: translateY(-115vh); } }
+@media (prefers-reduced-motion: reduce) { #party { display: none; } }
+</style>
+</head>
+<body>
+
+<section class="screen on" id="home">
+  <svg id="demo" aria-hidden="true"></svg>
+  <h1>김종숙을 위한 게임</h1>
+  <p class="soft">화살표를 하나씩 내보내 판을 모두 비워보세요</p>
+  <div class="stack">
+    <button class="main" id="btnContinue"></button>
+    <button id="btnNew">처음부터 시작</button>
+    <button id="btnSelect">스테이지 선택</button>
+  </div>
+  <p id="homeBest" class="time"></p>
+</section>
+
+<section class="screen" id="select">
+  <h2>스테이지 선택</h2>
+  <div id="stages"></div>
+  <p class="soft" id="selectNote"></p>
+  <button class="plain" data-home>처음 화면으로</button>
+</section>
+
+<section class="screen" id="game">
+  <header id="bar">
+    <div><button class="plain" data-home>나가기</button></div>
+    <div class="mid"><div id="stageName"></div><div id="hearts" role="img"></div></div>
+    <div class="right time" id="clock"></div>
+  </header>
+  <div id="area"><svg id="board"></svg></div>
+  <p id="tip"></p>
+</section>
+
+<section class="screen" id="ending">
+  <div id="party"></div>
+  <h2>5스테이지까지 모두 깼어요!</h2>
+  <p id="message"></p>
+  <div>
+    <div id="total" class="time"></div>
+    <p id="newBest"></p>
+  </div>
+  <table id="splits" class="time"></table>
+  <div class="stack">
+    <button class="main" id="btnAgain">1스테이지부터 다시 하기</button>
+    <button data-home>처음 화면으로</button>
+  </div>
+</section>
+
+<dialog id="dlg">
+  <h2 id="dlgTitle"></h2>
+  <p id="dlgText" class="time"></p>
+  <div class="stack">
+    <button class="main" id="dlgYes"></button>
+    <button id="dlgNo"></button>
+  </div>
+</dialog>
+
+<script>
+/* ===== 여기만 고치면 되는 설정 ===== */
+
+// 엔딩에서 보여줄 말 (줄을 바꾸려면 \n 을 넣으세요)
+const ENDING_MESSAGE = "김종숙 파이팅!";
+
+const MAX_HEARTS = 3;
+
+// count: 화살표 수, size: 판 크기, free: 처음에 뺄 수 있는 화살표 수(최소, 최대)
+// turn: 꺾일 확률, maxTurns: 최대 꺾임 수, curl: 소용돌이가 될 확률, maxLen: 최대 길이
+const STAGES = [
+  { count: 16, size: 10, free: [4, 6], turn: .10, maxTurns: 1,  curl: .5, maxLen: 6 },
+  { count: 30, size: 14, free: [4, 6], turn: .20, maxTurns: 2,  curl: .5, maxLen: 9 },
+  { count: 50, size: 18, free: [4, 6], turn: .30, maxTurns: 4,  curl: .7, maxLen: 13 },
+  { count: 70, size: 24, free: [5, 7], turn: .30, maxTurns: 9,  curl: .8, maxLen: 24 },
+  { count: 90, size: 27, free: [5, 8], turn: .32, maxTurns: 12, curl: .8, maxLen: 28 },
+];
+
+/* ===== 판 만들기 ===== */
+const DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0]; // 위, 오른쪽, 아래, 왼쪽
+const rand = n => Math.floor(Math.random() * n);
+
+// 화살표 = { cells: [꼬리 ... 머리], dir: 머리 방향 }
+function step(c, d, W) {
+  const x = c % W + DX[d], y = Math.floor(c / W) + DY[d];
+  return x < 0 || y < 0 || x >= W || y >= W ? -1 : y * W + x;
+}
+function rayOf(c, d, W) {
+  const out = [];
+  while ((c = step(c, d, W)) >= 0) out.push(c);
+  return out;
+}
+const headOf = a => a.cells[a.cells.length - 1];
+function dirBetween(a, b, W) {
+  return b === a - W ? 0 : b === a + 1 ? 1 : b === a + W ? 2 : 3;
+}
+function turnsOf(cells) {
+  let n = 0;
+  for (let i = 2; i < cells.length; i++) if (cells[i] - cells[i - 1] !== cells[i - 1] - cells[i - 2]) n++;
+  return n;
+}
+
+// 끝까지 풀어 본다. ok: 전부 뺄 수 있는지, free: 처음에 뺄 수 있는 화살표 번호, order: 푸는 순서
+function solve(arrows, W) {
+  const owner = new Int16Array(W * W).fill(-1);
+  for (let i = 0; i < arrows.length; i++) for (const c of arrows[i].cells) owner[c] = i;
+  const blockers = arrows.map(a => {
+    const h = headOf(a), out = [];
+    let x = h % W + DX[a.dir], y = Math.floor(h / W) + DY[a.dir], last = -1;
+    for (; x >= 0 && y >= 0 && x < W && y < W; x += DX[a.dir], y += DY[a.dir]) {
+      const o = owner[y * W + x];
+      if (o >= 0 && o !== last) out.push(last = o);
+    }
+    return out;
+  });
+  const gone = arrows.map(() => false), order = [];
+  const free = arrows.map((_, i) => i).filter(i => !blockers[i].length);
+  for (let moved = true; moved;) {
+    moved = false;
+    for (let i = 0; i < arrows.length; i++) {
+      if (!gone[i] && blockers[i].every(b => gone[b])) { gone[i] = moved = true; order.push(i); }
+    }
+  }
+  return { ok: order.length === arrows.length, free, order };
+}
+
+function attempt(cfg) {
+  const W = cfg.size, mid = (W - 1) / 2, arrows = [];
+  const round = 2.3 + Math.random() * 3.5; // 판의 둥근 정도
+  const used = new Uint8Array(W * W);      // 1: 화살표가 있거나 판 밖
+  let room = 0;
+  for (let c = 0; c < W * W; c++) {
+    const x = Math.abs(c % W - mid) / (W / 2), y = Math.abs(Math.floor(c / W) - mid) / (W / 2);
+    if (x ** round + y ** round > 1) used[c] = 1; else room++;
+  }
+  const taken = new Uint8Array(W * W);     // 1: 화살표가 있음
+  const avg = room * .85 / cfg.count;
+
+  // 거꾸로 만들기: 놓는 순간 나가는 길이 뚫린 자리에만, 안쪽부터 놓는다
+  for (let fails = 0; arrows.length < cfg.count;) {
+    let best = null;
+    for (let k = 0; k < 40; k++) {
+      const c = rand(W * W), d = rand(4);
+      if (used[c]) continue;
+      const neck = step(c, (d + 2) % 4, W);
+      if (neck < 0 || used[neck] || rayOf(c, d, W).some(r => taken[r])) continue;
+      const score = Math.hypot(c % W - mid, Math.floor(c / W) - mid) / W + Math.random() * .25;
+      if (!best || score < best.score) best = { c, d, neck, score };
+    }
+    if (!best) { if (++fails > 25) return null; continue; }
+
+    const own = new Set([best.c, best.neck, ...rayOf(best.c, best.d, W)]);
+    const cells = [best.c, best.neck];
+    const want = Math.min(cfg.maxLen, Math.max(2, Math.round(avg * (.4 + Math.random() * 1.1))));
+    let h = (best.d + 2) % 4, side = rand(2) ? 1 : 3, turns = 0;
+    while (cells.length < want) {
+      if (Math.random() > cfg.curl) side = 4 - side;
+      const turnsFirst = Math.random() < cfg.turn;
+      const options = turnsFirst ? [side, 0, 4 - side] : [0, side, 4 - side];
+      let moved = false;
+      for (const o of options) {
+        if (o && turns >= cfg.maxTurns) continue;
+        const n = step(cells[cells.length - 1], (h + o) % 4, W);
+        if (n < 0 || used[n] || own.has(n)) continue;
+        cells.push(n); own.add(n);
+        if (o) { turns++; side = o; h = (h + o) % 4; }
+        moved = true;
+        break;
+      }
+      if (!moved) break;
+    }
+    cells.forEach(c => used[c] = taken[c] = 1);
+    arrows.push({ cells: cells.reverse(), dir: best.d });
+  }
+
+  // 빈칸 메우기: 풀 수 있는 상태를 지키면서 꼬리를 늘린다
+  for (let grew = true; grew;) {
+    grew = false;
+    for (const a of arrows) {
+      if (a.cells.length >= cfg.maxLen) continue;
+      const h = dirBetween(a.cells[1], a.cells[0], W);
+      for (const o of [0, 1, 3]) {
+        const n = step(a.cells[0], (h + o) % 4, W);
+        if (n < 0 || used[n]) continue;
+        a.cells.unshift(n);
+        if (turnsOf(a.cells) <= cfg.maxTurns && solve(arrows, W).ok) { used[n] = 1; grew = true; break; }
+        a.cells.shift();
+      }
+    }
+  }
+
+  // 난이도 맞추기: 풀 수 있는 상태를 지키면서 화살표 방향을 뒤집는다
+  const [lo, hi] = cfg.free;
+  const missBy = n => n < lo ? lo - n : n > hi ? n - hi : 0;
+  const flip = a => {
+    a.cells.reverse();
+    a.dir = dirBetween(a.cells[a.cells.length - 2], headOf(a), W);
+  };
+  let now = solve(arrows, W);
+  for (let k = 0; k < 400 && missBy(now.free.length); k++) {
+    const i = now.free.length > hi && rand(3) ? now.free[rand(now.free.length)] : rand(arrows.length);
+    flip(arrows[i]);
+    const next = solve(arrows, W);
+    if (next.ok && missBy(next.free.length) <= missBy(now.free.length)) now = next;
+    else flip(arrows[i]);
+  }
+  return now.ok ? { W, arrows, free: now.free.length, miss: missBy(now.free.length) } : null;
+}
+
+function makeBoard(cfg) {
+  let best = null;
+  const until = performance.now() + 600;
+  while (!best || (best.miss && performance.now() < until)) {
+    const b = attempt(cfg);
+    if (b && (!best || b.miss < best.miss)) best = b;
+  }
+  return best;
+}
+
+/* ===== 화살표 그리기와 움직임 ===== */
+const $ = id => document.getElementById(id);
+const NS = "http://www.w3.org/2000/svg";
+const DIR_NAME = ["위쪽", "오른쪽", "아래쪽", "왼쪽"];
+
+// 자기 길을 따라 s칸 앞으로 간 모습을 그린다
+function drawArrow(v, s) {
+  const { cells, dir } = v.a, last = cells.length - 1, W = v.W;
+  const at = t => {
+    if (t >= last) {
+      const h = cells[last];
+      return [h % W + .5 + DX[dir] * (t - last), Math.floor(h / W) + .5 + DY[dir] * (t - last)];
+    }
+    const i = Math.floor(t), f = t - i, p = cells[i], q = cells[i + 1];
+    const px = p % W, py = Math.floor(p / W);
+    return [px + .5 + (q % W - px) * f, py + .5 + (Math.floor(q / W) - py) * f];
+  };
+  const pts = [at(s)];
+  for (let i = Math.floor(s) + 1; i < s + last; i++) pts.push(at(i));
+  const tip = at(s + last);
+  pts.push(tip);
+  const text = pts.map(p => p.join()).join(" ");
+  v.body.setAttribute("points", text);
+  if (!s) v.hit.setAttribute("points", text);
+  v.head.setAttribute("transform", `translate(${tip}) rotate(${dir * 90})`);
+}
+
+function render(svg, board, onPick) {
+  const W = board.W;
+  svg.setAttribute("viewBox", `0 0 ${W} ${W}`);
+  svg.style.maxWidth = svg.style.maxHeight = W * 58 + "px";
+  svg.replaceChildren();
+  return board.arrows.map(a => {
+    const add = (parent, tag, cls) => {
+      const e = document.createElementNS(NS, tag);
+      e.setAttribute("class", cls);
+      return parent.appendChild(e);
+    };
+    const g = add(svg, "g", "arrow");
+    const v = { a, W, g, hit: add(g, "polyline", "hit"), body: add(g, "polyline", "body"), head: add(g, "polygon", "head"), gone: false, busy: false };
+    v.head.setAttribute("points", "0,-.4 -.23,0 .23,0");
+    drawArrow(v, 0);
+    if (onPick) {
+      g.setAttribute("tabindex", "0");
+      g.setAttribute("role", "button");
+      g.setAttribute("aria-label", DIR_NAME[a.dir] + " 화살표");
+      g.addEventListener("pointerdown", e => { if (e.button === 0) onPick(v); });
+      g.addEventListener("keydown", e => {
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); if (!e.repeat) onPick(v); }
+      });
+    }
+    return v;
+  });
+}
+
+function animate(frame, done) {
+  const t0 = performance.now();
+  (function tick() {
+    if (frame((performance.now() - t0) / 1000)) requestAnimationFrame(tick);
+    else if (done) done();
+  })();
+}
+
+function flyOut(svg, v, done) {
+  v.gone = true;
+  v.g.classList.add("gone");
+  const box = svg.getBoundingClientRect();
+  const cell = Math.min(box.width, box.height) / v.W || 30;
+  const far = v.a.cells.length + v.W + Math.max(innerWidth, innerHeight) / cell / 2;
+  animate(t => {
+    const s = 12 * t + 60 * t * t;
+    drawArrow(v, Math.min(s, far));
+    return s < far;
+  }, () => { v.g.remove(); if (done) done(); });
+}
+
+function bump(v, gap) {
+  v.busy = true;
+  v.g.classList.add("bad");
+  const reach = gap - .55, out = .07 + gap * .018, back = .25;
+  animate(t => {
+    const s = t < out ? reach * t / out : reach * Math.max(0, 1 - (t - out) / back);
+    drawArrow(v, s);
+    return t < out + back + .15;
+  }, () => { drawArrow(v, 0); v.busy = false; v.g.classList.remove("bad"); });
+}
+
+// 앞을 막는 화살표까지의 칸 수. 뚫려 있으면 0
+function gapAhead(v, views) {
+  const cells = new Set();
+  views.forEach(o => { if (!o.gone && o !== v) o.a.cells.forEach(c => cells.add(c)); });
+  return rayOf(headOf(v.a), v.a.dir, v.W).findIndex(c => cells.has(c)) + 1;
+}
+
+/* ===== 저장과 스톱워치 ===== */
+const KEY = "kjs-arrow-game";
+let save = { unlocked: 1, best: null, run: null }; // run: { stage, elapsed, splits }
+try { save = Object.assign(save, JSON.parse(localStorage.getItem(KEY))); } catch (e) {}
+let tickFrom = null; // null이면 멈춘 상태
+
+function elapsed() {
+  return save.run ? save.run.elapsed + (tickFrom === null ? 0 : performance.now() - tickFrom) : 0;
+}
+function store() {
+  if (save.run && tickFrom !== null) { save.run.elapsed = elapsed(); tickFrom = performance.now(); }
+  try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) {}
+}
+function fmt(ms, tenth) {
+  const t = Math.floor(ms / 100), s = Math.floor(t / 10), two = n => String(n).padStart(2, "0");
+  const h = Math.floor(s / 3600);
+  return (h ? h + ":" : "") + two(Math.floor(s / 60) % 60) + ":" + two(s % 60) + (tenth ? "." + t % 10 : "");
+}
+function showClock() { $("clock").textContent = save.run ? fmt(elapsed()) : "연습"; }
+setInterval(showClock, 100);
+setInterval(() => { if (tickFrom !== null) store(); }, 200);
+addEventListener("pagehide", store);
+
+/* ===== 화면 ===== */
+let demoTimer = null;
+function show(id) {
+  document.querySelectorAll(".screen").forEach(s => s.classList.toggle("on", s.id === id));
+  clearInterval(demoTimer);
+  if (id === "home") startDemo();
+}
+
+function ask({ title, text, yes, no, onYes, onNo }) {
+  $("dlgTitle").textContent = title;
+  $("dlgText").textContent = text;
+  $("dlgYes").textContent = yes;
+  $("dlgNo").textContent = no;
+  $("dlgYes").onclick = () => { $("dlg").close(); onYes(); };
+  $("dlgNo").onclick = () => { $("dlg").close(); if (onNo) onNo(); };
+  $("dlg").showModal();
+}
+$("dlg").addEventListener("cancel", e => e.preventDefault());
+
+function startDemo() {
+  let views = [];
+  const fresh = () => { views = render($("demo"), makeBoard(STAGES[1])); };
+  fresh();
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  demoTimer = setInterval(() => {
+    if (document.hidden) return;
+    const v = views.find(v => !v.gone && !gapAhead(v, views));
+    if (v) flyOut($("demo"), v); else fresh();
+  }, 1100);
+}
+
+function goHome() {
+  game = null;
+  const run = save.run;
+  $("btnContinue").hidden = !run;
+  $("btnContinue").style.display = run ? "" : "none";
+  if (run) $("btnContinue").textContent = `${run.stage}스테이지 이어서 하기`;
+  $("btnNew").classList.toggle("main", !run);
+  $("homeBest").textContent = save.best === null ? "" : "최고 기록 " + fmt(save.best, true);
+  show("home");
+}
+
+function goSelect() {
+  $("stages").replaceChildren(...STAGES.map((_, i) => {
+    const n = i + 1, b = document.createElement("button"), open = n <= save.unlocked;
+    b.disabled = !open;
+    b.innerHTML = `<b>${n}</b><span>${!open ? "잠김" : save.run && save.run.stage === n ? "도전 중" : "열림"}</span>`;
+    b.onclick = () => n === 1 && !(save.run && save.run.stage === 1) ? newRun() : startStage(n);
+    return b;
+  }));
+  $("selectNote").textContent = save.run
+    ? `${save.run.stage}스테이지가 아닌 판은 연습이에요. 스톱워치는 계속 흘러요.`
+    : "기록은 1스테이지부터 시작할 때만 재요.";
+  show("select");
+}
+
+/* ===== 게임 진행 ===== */
+let game = null; // { stage, counts, hearts, views, over }
+
+function newRun() {
+  const go = () => {
+    save.run = { stage: 1, elapsed: 0, splits: [] };
+    tickFrom = null;
+    startStage(1);
+  };
+  if (!save.run) return go();
+  ask({
+    title: "처음부터 시작할까요?",
+    text: `지금 ${save.run.stage}스테이지까지 온 기록이 사라지고\n0초부터 다시 시작해요.`,
+    yes: "처음부터 시작", no: "취소", onYes: go,
+  });
+}
+
+function startStage(n) {
+  const board = makeBoard(STAGES[n - 1]);
+  const g = game = { stage: n, counts: !!save.run && save.run.stage === n, hearts: MAX_HEARTS, over: false };
+  g.views = render($("board"), board, v => pick(g, v));
+  $("stageName").textContent = `${n}스테이지` + (save.run && !g.counts ? " (연습)" : "");
+  $("tip").textContent = n === 1 ? "앞이 뚫린 화살표를 누르면 밖으로 나가요. 막힌 화살표를 누르면 하트가 줄어요." : "";
+  $("hearts").innerHTML = '<svg viewBox="0 0 26 24"><path d="M13 23C5 17 1 12.500 1 7.500A6.300 6.300 0 0 1 13 5a6.300 6.300 0 0 1 12 2.500C25 12.500 21 17 13 23z"/></svg>'.repeat(MAX_HEARTS);
+  showHearts(g);
+  if (save.run && tickFrom === null) tickFrom = performance.now();
+  store();
+  showClock();
+  show("game");
+}
+
+function showHearts(g) {
+  [...$("hearts").children].forEach((h, i) => h.classList.toggle("lost", i >= g.hearts));
+  $("hearts").setAttribute("aria-label", `남은 하트 ${g.hearts}개`);
+}
+
+function pick(g, v) {
+  if (g !== game || g.over || v.gone || v.busy) return;
+  const gap = gapAhead(v, g.views);
+  if (!gap) {
+    const last = g.views.every(o => o.gone || o === v);
+    if (last) g.over = true;
+    flyOut($("board"), v, () => { if (last && g === game) cleared(g); });
+    return;
+  }
+  bump(v, gap);
+  g.hearts--;
+  showHearts(g);
+  if (g.hearts > 0) return;
+  g.over = true;
+  setTimeout(() => {
+    if (g !== game) return;
+    ask({
+      title: "하트를 다 잃었어요",
+      text: `${g.stage}스테이지를 새로운 판으로 다시 도전해요.`,
+      yes: "다시 도전", no: "처음 화면으로",
+      onYes: () => startStage(g.stage), onNo: goHome,
+    });
+  }, 700);
+}
+
+function cleared(g) {
+  const n = g.stage;
+  save.unlocked = Math.max(save.unlocked, Math.min(n + 1, STAGES.length));
+  let text = "연습 판을 모두 비웠어요.";
+  if (g.counts) {
+    const before = save.run.splits[save.run.splits.length - 1] || 0, total = elapsed();
+    save.run.splits.push(total);
+    if (n === STAGES.length) return finish(total);
+    save.run.stage = n + 1;
+    text = `이 스테이지에서 ${fmt(total - before, true)} 걸렸어요.`;
+  }
+  store();
+  const more = n < STAGES.length;
+  ask({
+    title: `${n}스테이지 클리어!`, text,
+    yes: more ? "다음 스테이지" : "스테이지 선택", no: "처음 화면으로",
+    onYes: () => more ? startStage(n + 1) : goSelect(), onNo: goHome,
+  });
+}
+
+function finish(total) {
+  const splits = save.run.splits, old = save.best;
+  tickFrom = null;
+  save.run = null;
+  save.best = old === null ? total : Math.min(old, total);
+  store();
+  game = null;
+  $("message").textContent = ENDING_MESSAGE;
+  $("total").textContent = fmt(total, true);
+  $("newBest").textContent = old === null || total < old ? "최고 기록이에요!" : "최고 기록 " + fmt(old, true);
+  $("splits").innerHTML = splits.map((t, i) => `<tr><td>${i + 1}스테이지</td><td>${fmt(t - (splits[i - 1] || 0), true)}</td></tr>`).join("");
+  $("party").innerHTML = Array.from({ length: 14 }, (_, i) => {
+    const x = i % 2 ? 78 + Math.random() * 20 : Math.random() * 18;
+    return `<svg viewBox="0 0 24 40" style="left:${x}%;animation-delay:${-Math.random() * 5}s;animation-duration:${4 + Math.random() * 4}s"><path d="M12 0 22 15H14V40H10V15H2z"/></svg>`;
+  }).join("");
+  show("ending");
+}
+
+$("btnContinue").onclick = () => startStage(save.run.stage);
+$("btnNew").onclick = newRun;
+$("btnAgain").onclick = newRun;
+$("btnSelect").onclick = goSelect;
+document.querySelectorAll("[data-home]").forEach(b => b.onclick = goHome);
+goHome();
+</script>
+</body>
+</html>

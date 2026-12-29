@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 600">
+  <rect width="1200" height="600" fill="#ffffff"/>
+  <g fill="none" stroke="#14163a" stroke-width="18" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M300 180V100H560"/>
+    <path d="M900 100H680V180H800"/>
+    <path d="M380 180H600V260H460"/>
+    <path d="M300 260V420H380V340"/>
+    <path d="M460 500V340H680V260"/>
+    <path d="M900 180V340H760V260"/>
+    <path d="M540 420H760"/>
+    <path d="M300 500H380"/>
+    <path d="M540 500H900V420"/>
+  </g>
+  <g fill="#14163a" stroke="#14163a" stroke-width="8" stroke-linejoin="round">
+    <path d="M560 76v48l40-24z"/>
+    <path d="M800 156v48l40-24z"/>
+    <path d="M460 236v48l-40-24z"/>
+    <path d="M356 340h48l-24-40z"/>
+    <path d="M656 260h48l-24-40z"/>
+    <path d="M736 260h48l-24-40z"/>
+    <path d="M760 396v48l40-24z"/>
+    <path d="M380 476v48l40-24z"/>
+    <path d="M876 420h48l-24-40z"/>
+  </g>
+</svg>
