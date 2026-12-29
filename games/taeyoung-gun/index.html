@@ -863,12 +863,12 @@ function useMap(def) {
 //   grip: 'one' 한 손 / 'two' 두 손,  size: 총 길이
 //   hold: 손잡이, fore: 앞손, muzzle: 총구 위치 (그림에서 왼쪽 위가 0,0 / 오른쪽 아래가 1,1)
 const GUNS = {
-  ember:      { name: 'Ember',       sound: 'pistol', damage: 5.2, cool: 0.42, ammo: 6,  reload: 1.4, push: 310, grip: 'one', size: 0.46, hold: [0.17, 0.55], muzzle: [0.99, 0.2] },
-  nightowl:   { name: 'Night Owl',   sound: 'pistol', damage: 2.4, cool: 0.18, ammo: 16, reload: 1.3, push: 140, grip: 'one', size: 0.36, hold: [0.32, 0.52], muzzle: [0.93, 0.17] },
-  silverfang: { name: 'Silver Fang', sound: 'pistol', damage: 6, cool: 0.52, ammo: 7,  reload: 1.5, push: 380, grip: 'one', size: 0.43, hold: [0.3, 0.55], muzzle: [0.96, 0.15] },
-  carbon:     { name: 'Carbon',      sound: 'pistol', damage: 3.7, cool: 0.29, ammo: 10, reload: 1.4, push: 220, grip: 'one', size: 0.38, hold: [0.28, 0.52], muzzle: [0.95, 0.15] },
-  redvolt:    { name: 'Red Volt',    sound: 'pistol', damage: 4.4, cool: 0.35, ammo: 8,  reload: 1.4, push: 260, grip: 'one', size: 0.46, hold: [0.16, 0.6], muzzle: [0.99, 0.2] },
-  desert:     { name: 'Dune',        sound: 'pistol', damage: 3.2, cool: 0.24, ammo: 12, reload: 1.3, push: 180, grip: 'one', size: 0.37, hold: [0.22, 0.52], muzzle: [0.99, 0.12] },
+  ember:      { name: 'Ember',       sound: 'pistol', damage: 5.2, cool: 0.21, ammo: 6,  reload: 1.4, push: 310, grip: 'one', size: 0.46, hold: [0.17, 0.55], muzzle: [0.99, 0.2] },
+  nightowl:   { name: 'Night Owl',   sound: 'pistol', damage: 2.4, cool: 0.09, ammo: 16, reload: 1.3, push: 140, grip: 'one', size: 0.36, hold: [0.32, 0.52], muzzle: [0.93, 0.17] },
+  silverfang: { name: 'Silver Fang', sound: 'pistol', damage: 6, cool: 0.26, ammo: 7,  reload: 1.5, push: 380, grip: 'one', size: 0.43, hold: [0.3, 0.55], muzzle: [0.96, 0.15] },
+  carbon:     { name: 'Carbon',      sound: 'pistol', damage: 3.7, cool: 0.145, ammo: 10, reload: 1.4, push: 220, grip: 'one', size: 0.38, hold: [0.28, 0.52], muzzle: [0.95, 0.15] },
+  redvolt:    { name: 'Red Volt',    sound: 'pistol', damage: 4.4, cool: 0.175, ammo: 8,  reload: 1.4, push: 260, grip: 'one', size: 0.46, hold: [0.16, 0.6], muzzle: [0.99, 0.2] },
+  desert:     { name: 'Dune',        sound: 'pistol', damage: 3.2, cool: 0.12, ammo: 12, reload: 1.3, push: 180, grip: 'one', size: 0.37, hold: [0.22, 0.52], muzzle: [0.99, 0.12] },
   // 상자에서 나오는 총. reload: 다 쓴 뒤 권총으로 돌아가기까지(초)
   ionedge:    { name: 'Ion Edge',    sound: 'ar',     damage: 16,  cool: 0.26, ammo: 12, reload: 0.25, push: 200, grip: 'two', size: 0.8,  hold: [0.29, 0.68], fore: [0.68, 0.53], muzzle: [0.99, 0.34] },
   magma:      { name: 'Magma',       sound: 'ar',     damage: 15,  cool: 0.23, ammo: 13, reload: 0.25, push: 180, grip: 'two', size: 0.76, hold: [0.43, 0.64], fore: [0.74, 0.54], muzzle: [0.99, 0.3] },
