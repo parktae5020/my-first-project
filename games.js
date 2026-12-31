@@ -13,6 +13,12 @@
 */
 const GAMES = [
   {
+    name: "밤도시 드리프트",
+    description: "밤 도시와 해안도로, 산길을 달리는 3D 레이싱이에요. 드리프트로 게이지를 채우고 부스터로 앞질러 보세요. 차 6종을 고를 수 있어요.",
+    image: "images/night-drift.jpg",
+    address: "games/night-drift/index.html",
+  },
+  {
     name: "독서 책장",
     description: "읽은 책을 두께만큼 책장에 꽂고, 꺼내서 펼치면 별점과 독후감이 나와요. 회원가입하면 휴대폰과 컴퓨터에서 같은 책장을 볼 수 있어요.",
     image: "images/reading-shelf.svg",
