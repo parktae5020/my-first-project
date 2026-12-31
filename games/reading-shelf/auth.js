@@ -2,7 +2,7 @@
 /* ---------- 화면 ---------- */
 const MODES = {
   login:   { title: '로그인', submit: '로그인', fields: ['email', 'password'], links: ['signup', 'forgot'] },
-  signup:  { title: '회원가입', submit: '가입하기', fields: ['email', 'password', 'agree'], links: ['login'] },
+  signup:  { title: '회원가입', submit: '가입하기', fields: ['name', 'reader', 'email', 'password', 'agree'], links: ['login'] },
   forgot:  { title: '비밀번호 찾기', submit: '메일 받기', fields: ['email'], links: ['login'] },
   newpass: { title: '새 비밀번호 정하기', submit: '비밀번호 바꾸기', fields: ['password'], links: [] },
 };
@@ -14,7 +14,7 @@ function setMode(next, info = '') {
   const m = MODES[mode];
   $('authTitle').textContent = m.title;
   $('authSubmit').textContent = m.submit;
-  for (const f of ['email', 'password', 'agree']) $(f + 'Field').hidden = !m.fields.includes(f);
+  for (const f of ['name', 'reader', 'email', 'password', 'agree']) $(f + 'Field').hidden = !m.fields.includes(f);
   const fresh = mode === 'signup' || mode === 'newpass';
   $('password').autocomplete = fresh ? 'new-password' : 'current-password';
   $('password').value = '';
@@ -29,8 +29,26 @@ function setMode(next, info = '') {
   }));
 }
 
+const cleanName = text => text.trim().replace(/\s+/g, ' ');
+const chosen = group => document.querySelector(`input[name=${group}]:checked`)?.value;
+function markReader(who) { for (const el of document.querySelectorAll('input[name=myReader]')) el.checked = el.value === who; }
+async function saveReader(who) {      // 의자에 앉을 사람을 계정에 저장
+  markReader(who);
+  if (!store.cloud) return localStorage.setItem('reading-person', who);
+  try {
+    const { error } = await (await store.connect()).auth.updateUser({ data: { reader: who } });
+    if (error) throw error;
+    if (member) member.reader = who;
+    return true;
+  } catch { $('accountErr').textContent = '사람을 저장하지 못했어요. 다시 골라 주세요.'; }
+}
+function showName(name) {     // 이름이 없으면 '나의 책장'
+  $('shelfName').textContent = document.title = name ? `${name}의 책장` : '나의 책장';
+}
+
 function showAuth(next, info) {
   closeShelf();
+  showName('');
   setMode(next, info);
   $('auth').hidden = false;
   $('account').hidden = true;
@@ -63,7 +81,6 @@ function apply(event, session, info) {
     const wasIn = member;
     member = null;
     recovering = false;
-    if (wasIn) store.forget();
     if (wasIn || $('auth').hidden) showAuth('login', info);
     return;
   }
@@ -72,11 +89,16 @@ function apply(event, session, info) {
     return;
   }
   if (member?.id === session.user.id) return;
-  member = { id: session.user.id, email: session.user.email };
+  member = { id: session.user.id, email: session.user.email, name: cleanName(String(session.user.user_metadata?.name ?? '')).slice(0, 20) };
+  const who = session.user.user_metadata?.reader;
+  member.reader = who === 'man' || who === 'woman' ? who : null;
+  showName(member.name);
   store.setUser(member.id);
   $('auth').hidden = true;
   $('account').hidden = false;
   $('accountEmail').textContent = member.email;
+  markReader(member.reader);
+  Scene.enter({ id: member.id, reader: member.reader }, saveReader);
   openShelf();
 }
 
@@ -84,14 +106,16 @@ $('authForm').addEventListener('submit', async e => {
   e.preventDefault();
   if ($('authSubmit').disabled) return;
   const now = mode, uses = f => MODES[now].fields.includes(f);
-  const email = $('email').value.trim(), password = $('password').value;
-  const wrong = uses('email') && !/^\S+@\S+\.\S+$/.test(email) ? ['email', '이메일을 바르게 적어 주세요.']
+  const name = cleanName($('name').value), email = $('email').value.trim(), password = $('password').value;
+  const wrong = uses('name') && !name ? ['name', '이름을 적어 주세요.']
+    : uses('reader') && !chosen('newReader') ? ['newReader', '책 읽는 사람을 골라 주세요.']
+    : uses('email') && !/^\S+@\S+\.\S+$/.test(email) ? ['email', '이메일을 바르게 적어 주세요.']
     : uses('password') && !password ? ['password', '비밀번호를 적어 주세요.']
     : now !== 'login' && uses('password') && password.length < 8 ? ['password', '비밀번호는 8자 이상으로 정해 주세요.']
     : uses('agree') && !$('agree').checked ? ['agree', '안내를 읽고 동의에 표시해 주세요.'] : null;
   $('authErr').textContent = wrong ? wrong[1] : '';
   $('authInfo').textContent = '';
-  if (wrong) return $(wrong[0]).focus();
+  if (wrong) return ($(wrong[0]) ?? document.querySelector(`input[name=${wrong[0]}]`)).focus();
 
   $('authSubmit').disabled = true;
   try {
@@ -102,7 +126,7 @@ $('authForm').addEventListener('submit', async e => {
       const { error } = await auth.signInWithPassword({ email, password });
       if (error) throw error;
     } else if (now === 'signup') {
-      const { data, error } = await auth.signUp({ email, password, options: { emailRedirectTo: back } });
+      const { data, error } = await auth.signUp({ email, password, options: { emailRedirectTo: back, data: { name, reader: chosen('newReader') } } });
       if (error) throw error;
       if (!data.session) {
         if (data.user?.identities?.length === 0) throw { code: 'user_already_exists' };
@@ -128,7 +152,31 @@ $('authForm').addEventListener('submit', async e => {
 });
 
 /* ---------- 내 계정 ---------- */
-$('account').onclick = () => { $('accountErr').textContent = ''; $('accountBox').showModal(); };
+$('account').onclick = () => {
+  $('accountErr').textContent = '';
+  $('newName').value = member.name;
+  $('accountBox').showModal();
+};
+for (const el of document.querySelectorAll('input[name=myReader]')) el.onchange = () => { $('accountErr').textContent = ''; Scene.setReader(el.value, true); };
+$('nameForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  if ($('nameSave').disabled) return;
+  const name = cleanName($('newName').value);
+  $('accountErr').textContent = name ? '' : '이름을 적어 주세요.';
+  if (!name) return $('newName').focus();
+  $('nameSave').disabled = true;
+  try {
+    const { error } = await (await store.connect()).auth.updateUser({ data: { name } });
+    if (error) throw error;
+    if (member) showName(member.name = name);
+    $('accountBox').close();
+  } catch {
+    $('accountErr').textContent = '이름을 바꾸지 못했어요. 인터넷을 확인하고 다시 눌러 주세요.';
+  } finally {
+    $('nameSave').disabled = false;
+  }
+});
+
 $('accountClose').onclick = () => $('accountBox').close();
 $('logout').onclick = async () => {
   const { auth } = await store.connect();
@@ -136,14 +184,15 @@ $('logout').onclick = async () => {
   $('accountBox').close();
 };
 $('leave').onclick = async () => {
-  if (!await ask('정말 탈퇴할까요?\n계정과 책 기록, 사진이 모두 지워지고 되돌릴 수 없어요.', '탈퇴', '그만두기')) return;
+  if (!await ask('정말 탈퇴할까요?\n계정과 책 기록, 독서 시간이 모두 지워지고 되돌릴 수 없어요.', '탈퇴', '그만두기')) return;
   $('leave').disabled = true;
   $('accountErr').textContent = '';
   try {
     await store.deleteAccount();
+    Timer.wipe();
     await (await store.connect()).auth.signOut({ scope: 'local' });
     $('accountBox').close();
-    apply('SIGNED_OUT', null, '탈퇴했어요. 기록과 사진을 모두 지웠어요.');
+    apply('SIGNED_OUT', null, '탈퇴했어요. 기록을 모두 지웠어요.');
   } catch {
     $('accountErr').textContent = '탈퇴를 끝내지 못했어요. 잠시 뒤 다시 눌러 주세요.';
   } finally {
@@ -153,7 +202,10 @@ $('leave').onclick = async () => {
 
 /* ---------- 시작 ---------- */
 (async () => {
-  if (!store.cloud) return openShelf();
+  if (!store.cloud) {
+    Scene.enter({ id: 'local', reader: localStorage.getItem('reading-person') }, saveReader);
+    return openShelf();
+  }
   // 관리자용 키가 들어 있으면 누구나 모든 기록을 볼 수 있으므로 멈춘다
   if (/^sb_secret_/.test(SUPABASE.key.trim()) || jwtRole(SUPABASE.key.trim()) === 'service_role') {
     return notify('config.js에 비밀 키가 들어 있어요. 지우고 sb_publishable_ 로 시작하는 키를 넣어 주세요. 이미 인터넷에 올렸다면 Supabase에서 비밀 키를 새로 바꿔야 해요.');
