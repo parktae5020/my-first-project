@@ -19,7 +19,7 @@ const GAMES = [
     address: "games/taeyoung-gun/index.html",
   },
   {
-    name: "김종숙을 위한 게임",
+    name: "화살표 게임",
     description: "얽혀 있는 화살표를 하나씩 밖으로 내보내요. 막힌 화살표를 누르면 하트가 줄어요. 5스테이지까지 얼마나 빨리 깰 수 있을까요?",
     image: "images/arrow-puzzle.svg",
     address: "games/arrow-puzzle.html",
