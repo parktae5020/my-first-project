@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>나의 책장</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Gowun+Dodum&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="room">
+  <div class="wall"><div class="panel"></div><div class="panel title"><h1>나의 책장</h1></div><div class="panel"></div></div>
+  <p id="notice" class="notice" role="alert" hidden></p>
+  <button type="button" id="account" class="account" hidden>내 계정</button>
+  <section id="auth" class="auth" aria-labelledby="authTitle" hidden>
+    <form id="authForm" novalidate>
+      <h2 id="authTitle"></h2>
+      <p id="authInfo" class="info" role="status"></p>
+      <div class="field" id="emailField">
+        <label for="email">이메일</label>
+        <input id="email" type="email" autocomplete="username" autocapitalize="off">
+      </div>
+      <div class="field" id="passwordField">
+        <label for="password">비밀번호 <small id="passwordHint">8자 이상</small></label>
+        <input id="password" type="password">
+      </div>
+      <div class="field" id="agreeField">
+        <div class="privacy">
+          <b>저장하는 정보</b>
+          <p>이메일, 암호화된 비밀번호, 내가 적은 책 기록과 사진을 로그인과 책장 보관에만 씁니다. 정보는 Supabase에 보관하며, 탈퇴하면 지웁니다.</p>
+        </div>
+        <label class="check"><input type="checkbox" id="agree"> 만 14세 이상이고, 위 내용에 동의해요</label>
+      </div>
+      <p class="err" id="authErr" role="alert"></p>
+      <button class="main" id="authSubmit"></button>
+      <div id="authLinks" class="links"></div>
+    </form>
+  </section>
+  <div class="case" id="case" hidden>
+    <div class="crown"></div>
+    <div id="floors"></div>
+    <div class="base"></div>
+  </div>
+</main>
+<div class="ground"></div>
+
+<!-- 펼친 책 -->
+<dialog id="reader" class="reader" tabindex="-1">
+  <div id="tome" class="tome">
+    <div class="board"></div>
+    <div id="tomeSpine" class="tomeSpine"></div>
+    <div class="tomeTop"></div>
+    <div id="right" class="sheet"></div>
+    <div id="turner" class="leaf" hidden>
+      <div id="turnFront" class="sheet"></div>
+      <div id="turnBack" class="sheet back"></div>
+    </div>
+    <div id="coverLeaf" class="leaf">
+      <div id="tomeCover" class="tomeCover"></div>
+      <div class="lining"></div>
+      <div id="left" class="sheet back"></div>
+    </div>
+    <div id="probe" class="probe" aria-hidden="true"></div>
+  </div>
+  <button type="button" class="x" id="readerClose" aria-label="책 덮기">×</button>
+  <div id="nav" class="nav wait">
+    <button type="button" id="prev" aria-label="이전 장">‹</button>
+    <span id="pageNo" aria-live="polite"></span>
+    <button type="button" id="next" aria-label="다음 장">›</button>
+  </div>
+</dialog>
+
+<!-- 책 추가, 수정 -->
+<dialog id="editor" class="editor" aria-labelledby="editorTitle">
+  <form id="form" novalidate>
+    <button type="button" class="x" id="editorClose" aria-label="닫기">×</button>
+    <h2 id="editorTitle">새로 읽은 책</h2>
+
+    <div class="field">
+      <label for="title">책 이름</label>
+      <input id="title" maxlength="200" autocomplete="off" aria-describedby="titleErr">
+      <p class="err" id="titleErr"></p>
+    </div>
+
+    <div class="pair">
+      <div class="field">
+        <label for="pages">페이지 수</label>
+        <input id="pages" inputmode="numeric" autocomplete="off" placeholder="예: 320" aria-describedby="pagesErr">
+        <p class="err" id="pagesErr"></p>
+      </div>
+      <div class="field">
+        <label for="rating">별점 (5점 만점)</label>
+        <div class="rate">
+          <input id="rating" inputmode="decimal" autocomplete="off" placeholder="예: 4.3" aria-describedby="ratingErr">
+          <span class="stars" id="formStars" aria-hidden="true"></span>
+        </div>
+        <p class="err" id="ratingErr"></p>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="review">독후감 <small>나중에 써도 돼요</small></label>
+      <textarea id="review" rows="7" maxlength="50000"></textarea>
+    </div>
+
+    <fieldset class="photos">
+      <legend>책 사진 <small>안 넣으면 색 표지에 책 이름이 적혀요</small></legend>
+      <div class="photo" data-side="spine">
+        <label class="shot"><input type="file" id="spineFile" accept="image/*"><img alt="옆면 사진 미리보기" hidden><span>옆면 사진</span></label>
+        <button type="button" class="plain" hidden>사진 빼기</button>
+      </div>
+      <div class="photo" data-side="cover">
+        <label class="shot"><input type="file" id="coverFile" accept="image/*"><img alt="앞면 사진 미리보기" hidden><span>앞면 사진</span></label>
+        <button type="button" class="plain" hidden>사진 빼기</button>
+      </div>
+      <p class="err" id="photoErr" role="alert"></p>
+    </fieldset>
+
+    <p class="err" id="formErr" role="alert"></p>
+    <button class="main" id="submit">추가</button>
+  </form>
+</dialog>
+
+<!-- 내 계정 -->
+<dialog id="accountBox" class="ask" aria-labelledby="accountTitle">
+  <button type="button" class="x" id="accountClose" aria-label="닫기">×</button>
+  <h2 id="accountTitle">내 계정</h2>
+  <p id="accountEmail"></p>
+  <p class="err" id="accountErr" role="alert"></p>
+  <div class="actions">
+    <button type="button" class="plain danger" id="leave">회원 탈퇴</button>
+    <button type="button" class="main" id="logout">로그아웃</button>
+  </div>
+</dialog>
+
+<!-- 확인 창 -->
+<dialog id="ask" class="ask" aria-labelledby="askText">
+  <p id="askText"></p>
+  <div class="actions">
+    <button type="button" class="plain" id="askNo"></button>
+    <button type="button" class="main" id="askYes"></button>
+  </div>
+</dialog>
+
+<script src="config.js"></script>
+<script src="store.js"></script>
+<script src="app.js"></script>
+<script src="auth.js"></script>
+</body>
+</html>
