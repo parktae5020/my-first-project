@@ -25,7 +25,7 @@ const GAMES = [
     address: "games/reading-shelf/index.html",
   },
   {
-    name: "TAEYOUNG GUN",
+    name: "총게임",
     description: "총을 고르고 발판을 뛰어다니며 상대를 맞혀 떨어뜨려요. 키보드 하나로 친구와 2~4명이 함께 겨뤄 보세요. (PC용)",
     image: "images/taeyoung-gun.jpg",
     address: "games/taeyoung-gun/index.html",
